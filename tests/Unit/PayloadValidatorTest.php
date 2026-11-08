@@ -71,7 +71,7 @@ describe('§5.1 envelope validation', function () {
     });
 
     it('accepts all valid trigger values', function () {
-        foreach (['realtime', 'eod_batch', 'manual', 'offline_flush', 'push'] as $trigger) {
+        foreach (['realtime', 'eod_batch', 'manual', 'offline_flush', 'push', 'query'] as $trigger) {
             $payload = validPayload();
             $payload['trigger'] = $trigger;
             expect(validate($payload)->isValid())->toBeTrue("Trigger '{$trigger}' should be valid.");

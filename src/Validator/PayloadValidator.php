@@ -19,7 +19,7 @@ use Atlasflow\OrderBridge\Support\DecimalMath;
  */
 final class PayloadValidator
 {
-    private const array VALID_TRIGGERS = ['realtime', 'eod_batch', 'manual', 'offline_flush', 'push'];
+    private const array VALID_TRIGGERS = ['realtime', 'eod_batch', 'manual', 'offline_flush', 'push', 'query'];
     private const int DISCOUNT_VOUCHER_CODE_MAX_LENGTH = 64;
 
     private const array VALID_STATUSES = ['pos', 'order', 'refund'];
