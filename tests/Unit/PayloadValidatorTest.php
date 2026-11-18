@@ -309,3 +309,30 @@ describe('discount_voucher validation', function () {
         expect(hasViolation(validate(payloadWithVoucher('SPRING10')), 'invalid_discount_voucher'))->toBeTrue();
     });
 });
+
+describe('address_id validation (ADR-0037)', function () {
+    $address = ['line1' => '1 High St', 'city' => 'Richmond', 'postcode' => 'TW9 1AA', 'country' => 'GB'];
+
+    it('accepts a UUIDv7 address_id and parses it unchanged', function () use ($address) {
+        $payload = validPayload();
+        $payload['orders'][0]['fulfilment'] = ['type' => 'delivery', 'delivery_address' => $address + ['address_id' => '019a0000-0000-7000-8000-000000000007']];
+
+        expect(validate($payload)->isValid())->toBeTrue()
+            ->and((new \Atlasflow\OrderBridge\Parser\InboundParser())->parse($payload)->orders[0]->fulfilment->deliveryAddress?->addressId)
+            ->toBe('019a0000-0000-7000-8000-000000000007');
+    });
+
+    it('rejects an integer or non-v7 address_id on either address', function (mixed $id, string $where) use ($address) {
+        $payload = validPayload();
+        if ($where === 'delivery') {
+            $payload['orders'][0]['fulfilment'] = ['type' => 'delivery', 'delivery_address' => $address + ['address_id' => $id]];
+        } else {
+            $payload['orders'][0]['customer']['address'] = $address + ['address_id' => $id];
+        }
+
+        expect(hasViolation(validate($payload), 'invalid_address_id'))->toBeTrue();
+    })->with([
+        'integer, delivery' => [7, 'delivery'],
+        'v4, customer' => ['a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d', 'customer'],
+    ]);
+});

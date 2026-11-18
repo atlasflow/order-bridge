@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.0.0]
+
+### Changed
+
+- **Breaking (ADR-0037):** `AddressDto::$addressId` is `?string`, a Core UUIDv7, no longer `?int`. `InboundParser` passes `address_id` through unchanged instead of casting it with `(int)`.
+
+### Added
+
+- `PayloadValidator` refuses an `address_id` on `customer.address` or `fulfilment.delivery_address` that is not a UUIDv7 string or null (`invalid_address_id`).
+
 ## [1.5.0]
 
 ### Added
