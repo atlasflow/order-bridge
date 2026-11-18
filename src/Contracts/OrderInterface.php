@@ -6,7 +6,6 @@ namespace Atlasflow\OrderBridge\Contracts;
 
 use Atlasflow\OrderBridge\Dto\DiscountVoucherDto;
 use Atlasflow\OrderBridge\Dto\NoteDto;
-use Atlasflow\OrderBridge\Dto\TotalsDto;
 
 /**
  * Represents a single order as provided by the host application.
