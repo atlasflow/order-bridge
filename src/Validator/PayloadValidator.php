@@ -29,6 +29,8 @@ final class PayloadValidator
     private const array VALID_SOURCE_TYPES = ['core', 'cassa', 'website', 'app'];
 
     private const string UUID_V4_PATTERN = '/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i';
+    /** A Core key (ADR-0037). */
+    private const string UUID_V7_PATTERN = '/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i';
     private const string ISO8601_UTC_PATTERN = '/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/';
 
     /**
@@ -394,6 +396,26 @@ final class PayloadValidator
                 "{$prefix}.customer.id is required when customer.type is \"registered\".",
             ));
         }
+
+        if (is_array($customer['address'] ?? null)) {
+            $this->validateAddressId($customer['address'], "{$prefix}.customer.address", $result);
+        }
+    }
+
+    /** @param array<string, mixed> $address */
+    private function validateAddressId(array $address, string $prefix, ValidationResult $result): void
+    {
+        $id = $address['address_id'] ?? null;
+
+        if ($id !== null && (!is_string($id) || !preg_match(self::UUID_V7_PATTERN, $id))) {
+            $result->addViolation(new ValidationViolation(
+                "{$prefix}.address_id",
+                'invalid_address_id',
+                "{$prefix}.address_id must be a UUIDv7 string or null.",
+                null,
+                $id,
+            ));
+        }
     }
 
     /** @param array<string, mixed> $fulfilment */
@@ -416,6 +438,10 @@ final class PayloadValidator
                 'delivery_address_required',
                 "{$prefix}.fulfilment.delivery_address is required when fulfilment.type is \"delivery\".",
             ));
+        }
+
+        if (is_array($fulfilment['delivery_address'] ?? null)) {
+            $this->validateAddressId($fulfilment['delivery_address'], "{$prefix}.fulfilment.delivery_address", $result);
         }
 
         // notes, when present, must be an array of note objects

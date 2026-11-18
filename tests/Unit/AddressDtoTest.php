@@ -28,8 +28,8 @@ it('accepts an explicit addressId', function () {
         postcode: 'SW1A 1AA',
         region: null,
         country: 'GB',
-        addressId: 7,
+        addressId: '019a0000-0000-7000-8000-000000000007',
     );
 
-    expect($address->addressId)->toBe(7);
+    expect($address->addressId)->toBe('019a0000-0000-7000-8000-000000000007');
 });
