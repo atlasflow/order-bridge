@@ -237,9 +237,16 @@ final class PayloadValidator
             $items = [];
         }
 
-        // payments must contain at least one entry
+        // payments must contain at least one entry, except a refund that nets to exactly zero
+        // because it charges back multi-buy free units: nothing changes hands.
         $payments = $order['payments'] ?? null;
-        if (!is_array($payments) || $payments === []) {
+        $grand = $order['totals']['grand_total'] ?? null;
+        $zeroClawback = ($order['status'] ?? null) === 'refund'
+            && is_string($grand) && is_numeric($grand) && bccomp($grand, '0', SchemaVersion::monetaryScale()) === 0
+            && array_filter($items, fn ($item): bool => is_array($item) && (($item['multi_buy']['role'] ?? null) === MultiBuyDto::ROLE_CLAWBACK)) !== [];
+        if (is_array($payments) && $payments === [] && $zeroClawback) {
+            // allowed
+        } elseif (!is_array($payments) || $payments === []) {
             $result->addViolation(new ValidationViolation(
                 "{$prefix}.payments",
                 'payments_non_empty',

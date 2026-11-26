@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.1.2]
+
+### Changed
+
+- A refund that nets to exactly zero because it carries a multi-buy `clawback` line may have no payments (`payments_non_empty` no longer applies to it).
+
 ## [2.1.1]
 
 ### Changed

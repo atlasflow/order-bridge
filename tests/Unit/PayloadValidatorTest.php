@@ -403,7 +403,9 @@ describe('a refund that claws back multi-buy free units', function () {
         $result = validate(zeroClawbackRefund());
 
         expect(hasViolation($result, 'refund_amounts_positive'))->toBeFalse()
-            ->and(hasViolation($result, 'multi_buy_clawback_not_negative'))->toBeFalse();
+            ->and(hasViolation($result, 'multi_buy_clawback_not_negative'))->toBeFalse()
+            ->and(hasViolation($result, 'payments_non_empty'))->toBeFalse()
+            ->and($result->isValid())->toBeTrue();
     });
 
     it('still refuses a refund that comes to less than zero', function () {
