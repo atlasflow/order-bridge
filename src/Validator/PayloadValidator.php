@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Atlasflow\OrderBridge\Validator;
 
+use Atlasflow\OrderBridge\Dto\MultiBuyDto;
 use Atlasflow\OrderBridge\SchemaVersion;
 use Atlasflow\OrderBridge\Support\DecimalMath;
 
@@ -327,6 +328,12 @@ final class PayloadValidator
         $ancillaries = is_array($order['ancillaries'] ?? null) ? $order['ancillaries'] : [];
         $this->validateLineItems($items, $ancillaries, $totals, $prefix, $result);
 
+        foreach ($items as $i => $item) {
+            if (is_array($item) && array_key_exists('multi_buy', $item) && $item['multi_buy'] !== null) {
+                $this->validateMultiBuy($item, (string) $status, "{$prefix}.items.{$i}", $result);
+            }
+        }
+
         // Validate payments and sum
         $this->validatePayments($payments, $totals, $prefix, $result);
     }
@@ -372,6 +379,62 @@ final class PayloadValidator
                 null,
                 $percentage,
             ));
+        }
+    }
+
+    /**
+     * A multi-buy marker on a line: an object with offer_id, group, role and unit_value. A free
+     * line nets to zero by a 100 % discount; a clawback line is refund-only and charges a
+     * negative unit price.
+     *
+     * @param array<string, mixed> $item
+     */
+    private function validateMultiBuy(array $item, string $status, string $prefix, ValidationResult $result): void
+    {
+        $path = "{$prefix}.multi_buy";
+        $multiBuy = $item['multi_buy'];
+
+        if (!is_array($multiBuy)) {
+            $result->addViolation(new ValidationViolation($path, 'invalid_multi_buy', "{$path} must be an object with offer_id, group, role and unit_value.", null, $multiBuy));
+
+            return;
+        }
+
+        foreach (['offer_id' => 64, 'group' => 128] as $field => $max) {
+            $value = $multiBuy[$field] ?? null;
+            if (!is_string($value) || $value === '' || mb_strlen($value) > $max) {
+                $result->addViolation(new ValidationViolation("{$path}.{$field}", "invalid_multi_buy_{$field}", "{$path}.{$field} must be a non-empty string of at most {$max} characters.", null, $value));
+            }
+        }
+
+        $role = $multiBuy['role'] ?? null;
+        if (!in_array($role, MultiBuyDto::ROLES, true)) {
+            $result->addViolation(new ValidationViolation("{$path}.role", 'invalid_multi_buy_role', "{$path}.role must be one of: " . implode(', ', MultiBuyDto::ROLES) . '.', MultiBuyDto::ROLES, $role));
+
+            return;
+        }
+
+        $scale = SchemaVersion::monetaryScale();
+        $unitValue = $multiBuy['unit_value'] ?? null;
+        if (!is_string($unitValue) || !is_numeric($unitValue) || bccomp($unitValue, '0', $scale) < 0) {
+            $result->addViolation(new ValidationViolation("{$path}.unit_value", 'invalid_multi_buy_unit_value', "{$path}.unit_value must be a decimal string of zero or more.", null, $unitValue));
+        }
+
+        $discount = (string) ($item['discount'] ?? '');
+        $unitPrice = (string) ($item['unit_price'] ?? '');
+
+        if ($role === MultiBuyDto::ROLE_FREE && (!is_numeric($discount) || bccomp($discount, '100', SchemaVersion::discountScale()) !== 0)) {
+            $result->addViolation(new ValidationViolation("{$prefix}.discount", 'multi_buy_free_not_free', 'A free multi-buy line carries a 100 % discount.', '100', $discount));
+        }
+
+        if ($role === MultiBuyDto::ROLE_CLAWBACK) {
+            if ($status !== 'refund') {
+                $result->addViolation(new ValidationViolation("{$path}.role", 'multi_buy_clawback_refund_only', 'A clawback line belongs on a refund only.', 'refund', $status));
+            }
+
+            if (!is_numeric($unitPrice) || bccomp($unitPrice, '0', $scale) >= 0) {
+                $result->addViolation(new ValidationViolation("{$prefix}.unit_price", 'multi_buy_clawback_not_negative', 'A clawback line charges a negative unit price.', null, $unitPrice));
+            }
         }
     }
 

@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.1.0]
+
+### Added
+
+- Optional line-level multi-buy marker. `MultiBuyDto` (`offerId`, `group`, `role` of `paid`/`free`/`clawback`, `unitValue` at monetary scale), `LineItemDto::$multiBuy` (appended, defaults to null), and `MultiBuyLineInterface::getMultiBuy()`, an opt-in interface beside `LineItemInterface` so existing implementers keep working.
+- Wire key `orders[].items[].multi_buy` = `{"offer_id": "...", "group": "...", "role": "free", "unit_value": "10.0000"}`, or null. A `free` line is the offer's free units at their normal unit price with a 100 % discount, so it nets to zero and keeps its batch and passport. A `clawback` line on a refund charges for free units the customer keeps: a negative unit price, nothing returned.
+- `PayloadValidator` checks a present marker: `offer_id` (at most 64) and `group` (at most 128) non-empty strings, a known `role`, `unit_value` a decimal of zero or more; a `free` line carries a 100 % discount (`multi_buy_free_not_free`); a `clawback` line is refund-only (`multi_buy_clawback_refund_only`) at a negative unit price (`multi_buy_clawback_not_negative`).
+
+### Notes
+
+- Backward-compatible on the wire, as the 1.4.0 voucher was: `SCHEMA_VERSION` stays `1.4.3`.
+
 ## [2.0.0]
 
 ### Changed

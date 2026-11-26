@@ -330,3 +330,35 @@ describe('serialiser output passes validation', function () {
         );
     });
 });
+
+describe('multi-buy line marker', function () {
+    it('emits multi_buy on a paid and a free line and survives serialise → parse → validate', function () {
+        $paid = new \Atlasflow\OrderBridge\Dto\MultiBuyDto('0193a1b2-0000-7000-8000-000000000001', 'offer:variant', 'paid', '10.0000');
+        $free = new \Atlasflow\OrderBridge\Dto\MultiBuyDto('0193a1b2-0000-7000-8000-000000000001', 'offer:variant', 'free', '10.0000');
+
+        $order = new StubOrder(
+            items: [
+                new \Atlasflow\OrderBridge\Tests\Fixtures\StubMultiBuyLineItem(new StubLineItem(qty: 2, unitPrice: '10.0000', discount: '0.000000', vatRate: '0.00'), $paid),
+                new \Atlasflow\OrderBridge\Tests\Fixtures\StubMultiBuyLineItem(new StubLineItem(qty: 1, unitPrice: '10.0000', discount: '100.000000', vatRate: '0.00'), $free),
+            ],
+            payments: [new StubPayment(amount: '20.0000')],
+        );
+
+        $payload = makeSerialiser()->serialise([$order], 'realtime', '1');
+        expect($payload['orders'][0]['items'][1]['multi_buy'])->toBe(['offer_id' => $free->offerId, 'group' => 'offer:variant', 'role' => 'free', 'unit_value' => '10.0000'])
+            ->and($payload['orders'][0]['items'][1]['line_ex_vat'])->toBe('0.0000')
+            ->and((new \Atlasflow\OrderBridge\Validator\PayloadValidator())->validate($payload)->isValid())->toBeTrue();
+
+        $envelope = (new InboundParser())->parse(json_encode($payload, JSON_THROW_ON_ERROR));
+        expect($envelope->orders[0]->items[1]->multiBuy)->toEqual($free);
+    });
+
+    it('serialises multi_buy as null for a plain line and parses back to null', function () {
+        $payload = makeSerialiser()->serialise([plainOrder()], 'realtime', '1');
+        expect($payload['orders'][0]['items'][0])->toHaveKey('multi_buy')
+            ->and($payload['orders'][0]['items'][0]['multi_buy'])->toBeNull();
+
+        $envelope = (new InboundParser())->parse(json_encode($payload, JSON_THROW_ON_ERROR));
+        expect($envelope->orders[0]->items[0]->multiBuy)->toBeNull();
+    });
+});

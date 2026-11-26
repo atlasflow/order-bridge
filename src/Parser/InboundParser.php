@@ -12,6 +12,7 @@ use Atlasflow\OrderBridge\Dto\DiscountVoucherDto;
 use Atlasflow\OrderBridge\Dto\EnvelopeDto;
 use Atlasflow\OrderBridge\Dto\FulfilmentDto;
 use Atlasflow\OrderBridge\Dto\LineItemDto;
+use Atlasflow\OrderBridge\Dto\MultiBuyDto;
 use Atlasflow\OrderBridge\Dto\NoteDto;
 use Atlasflow\OrderBridge\Dto\OrderDto;
 use Atlasflow\OrderBridge\Dto\PaymentDto;
@@ -158,6 +159,22 @@ final class InboundParser
             note: $note,
             lineExVat: $data['line_ex_vat'],
             lineVat: $data['line_vat'],
+            multiBuy: $this->mapMultiBuy($data['multi_buy'] ?? null),
+        );
+    }
+
+    /** @param array<string, mixed>|null $data */
+    private function mapMultiBuy(?array $data): ?MultiBuyDto
+    {
+        if ($data === null) {
+            return null;
+        }
+
+        return new MultiBuyDto(
+            offerId: (string) $data['offer_id'],
+            group: (string) $data['group'],
+            role: (string) $data['role'],
+            unitValue: (string) $data['unit_value'],
         );
     }
 

@@ -26,6 +26,8 @@ final readonly class LineItemDto
         public string $lineExVat,
         /** Derived: line_ex_vat × vat_rate / 100. 4 decimal places. */
         public string $lineVat,
+        /** The multi-buy offer group this line belongs to, or null. */
+        public ?MultiBuyDto $multiBuy = null,
     ) {
     }
 }

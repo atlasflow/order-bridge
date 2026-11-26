@@ -336,3 +336,43 @@ describe('address_id validation (ADR-0037)', function () {
         'v4, customer' => ['a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d', 'customer'],
     ]);
 });
+
+// ---------------------------------------------------------------------------
+// Optional multi-buy line marker
+// ---------------------------------------------------------------------------
+
+describe('multi_buy validation', function () {
+    /** @return array<string, mixed> */
+    function payloadWithMultiBuy(mixed $multiBuy, array $line = []): array
+    {
+        $payload = validPayload();
+        $payload['orders'][0]['items'][0] = array_merge($payload['orders'][0]['items'][0], $line, ['multi_buy' => $multiBuy]);
+
+        return $payload;
+    }
+
+    function multiBuyMarker(string $role = 'paid'): array
+    {
+        return ['offer_id' => '0193a1b2-0000-7000-8000-000000000001', 'group' => 'g1', 'role' => $role, 'unit_value' => '42.6100'];
+    }
+
+    it('accepts an absent or null marker and a well-formed paid one', function () {
+        expect(validate(payloadWithMultiBuy(null))->isValid())->toBeTrue()
+            ->and(validate(payloadWithMultiBuy(multiBuyMarker()))->isValid())->toBeTrue();
+    });
+
+    it('rejects a marker that is not an object, an unknown role and a missing group', function () {
+        expect(hasViolation(validate(payloadWithMultiBuy('x')), 'invalid_multi_buy'))->toBeTrue()
+            ->and(hasViolation(validate(payloadWithMultiBuy(['role' => 'gift'] + multiBuyMarker())), 'invalid_multi_buy_role'))->toBeTrue()
+            ->and(hasViolation(validate(payloadWithMultiBuy(['group' => ''] + multiBuyMarker())), 'invalid_multi_buy_group'))->toBeTrue();
+    });
+
+    it('requires a free line to carry a 100 % discount', function () {
+        expect(hasViolation(validate(payloadWithMultiBuy(multiBuyMarker('free'))), 'multi_buy_free_not_free'))->toBeTrue();
+    });
+
+    it('keeps clawback lines to refunds, at a negative unit price', function () {
+        expect(hasViolation(validate(payloadWithMultiBuy(multiBuyMarker('clawback'))), 'multi_buy_clawback_refund_only'))->toBeTrue()
+            ->and(hasViolation(validate(payloadWithMultiBuy(multiBuyMarker('clawback'))), 'multi_buy_clawback_not_negative'))->toBeTrue();
+    });
+});

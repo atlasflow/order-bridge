@@ -8,9 +8,11 @@ use Atlasflow\OrderBridge\Contracts\AncillaryInterface;
 use Atlasflow\OrderBridge\Contracts\CustomerInterface;
 use Atlasflow\OrderBridge\Contracts\FulfilmentInterface;
 use Atlasflow\OrderBridge\Contracts\LineItemInterface;
+use Atlasflow\OrderBridge\Contracts\MultiBuyLineInterface;
 use Atlasflow\OrderBridge\Contracts\OrderInterface;
 use Atlasflow\OrderBridge\Contracts\PaymentInterface;
 use Atlasflow\OrderBridge\Dto\DiscountVoucherDto;
+use Atlasflow\OrderBridge\Dto\MultiBuyDto;
 use Atlasflow\OrderBridge\Dto\NoteDto;
 use Atlasflow\OrderBridge\SchemaVersion;
 use Atlasflow\OrderBridge\Support\DecimalMath;
@@ -189,6 +191,22 @@ final class OrderSerialiser
             'note' => $note,
             'line_ex_vat' => $lineExVat,
             'line_vat' => $lineVat,
+            'multi_buy' => $this->serialiseMultiBuy($item instanceof MultiBuyLineInterface ? $item->getMultiBuy() : null),
+        ];
+    }
+
+    /** @return array{offer_id: string, group: string, role: string, unit_value: string}|null */
+    private function serialiseMultiBuy(?MultiBuyDto $multiBuy): ?array
+    {
+        if ($multiBuy === null) {
+            return null;
+        }
+
+        return [
+            'offer_id' => $multiBuy->offerId,
+            'group' => $multiBuy->group,
+            'role' => $multiBuy->role,
+            'unit_value' => $multiBuy->unitValue,
         ];
     }
 
