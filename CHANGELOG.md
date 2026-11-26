@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.1.1]
+
+### Changed
+
+- A refund that carries a multi-buy `clawback` line may total exactly zero: the paid unit returned pays for the free one the customer keeps. Below zero is still `refund_amounts_positive`.
+
 ## [2.1.0]
 
 ### Added

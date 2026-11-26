@@ -295,9 +295,14 @@ final class PayloadValidator
                 ));
             }
 
-            // All monetary amounts must be positive for refund orders
+            // All monetary amounts must be positive for refund orders. A refund that charges
+            // back multi-buy free units may come to exactly zero: the paid unit returned pays
+            // for the free one kept.
             $grandTotal = $totals['grand_total'] ?? null;
-            if (is_string($grandTotal) && is_numeric($grandTotal) && bccomp($grandTotal, '0', SchemaVersion::monetaryScale()) <= 0) {
+            $hasClawback = array_filter($items, fn ($item): bool => is_array($item)
+                && (($item['multi_buy']['role'] ?? null) === MultiBuyDto::ROLE_CLAWBACK)) !== [];
+            $floor = $hasClawback ? -1 : 0;
+            if (is_string($grandTotal) && is_numeric($grandTotal) && bccomp($grandTotal, '0', SchemaVersion::monetaryScale()) <= $floor) {
                 $result->addViolation(new ValidationViolation(
                     "{$prefix}.totals.grand_total",
                     'refund_amounts_positive',

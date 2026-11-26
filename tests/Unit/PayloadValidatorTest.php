@@ -376,3 +376,37 @@ describe('multi_buy validation', function () {
             ->and(hasViolation(validate(payloadWithMultiBuy(multiBuyMarker('clawback'))), 'multi_buy_clawback_not_negative'))->toBeTrue();
     });
 });
+
+describe('a refund that claws back multi-buy free units', function () {
+    /** A paid unit returned at 10.00 against a free unit kept at 10.00: the refund nets to zero. */
+    function zeroClawbackRefund(string $clawbackPrice = '-10.0000'): array
+    {
+        $payload = validPayload();
+        $order = &$payload['orders'][0];
+        $order['status'] = 'refund';
+        $base = $order['items'][0];
+        $marker = ['offer_id' => '0193a1b2-0000-7000-8000-000000000001', 'group' => 'g1', 'unit_value' => '10.0000'];
+        $order['items'] = [
+            array_merge($base, ['qty' => 1, 'unit_price' => '10.0000', 'discount' => '0.000000', 'vat_rate' => '0.00', 'line_ex_vat' => '10.0000', 'line_vat' => '0.0000', 'multi_buy' => $marker + ['role' => 'paid']]),
+            array_merge($base, ['qty' => 1, 'unit_price' => $clawbackPrice, 'discount' => '0.000000', 'vat_rate' => '0.00', 'line_ex_vat' => $clawbackPrice, 'line_vat' => '0.0000', 'multi_buy' => $marker + ['role' => 'clawback']]),
+        ];
+        $order['ancillaries'] = [];
+        $net = bcadd('10.0000', $clawbackPrice, 4);
+        $order['totals'] = array_merge($order['totals'], ['items_net' => $net, 'ancillaries_net' => '0.0000', 'total_vat' => '0.0000', 'grand_total' => $net, 'refund_of' => 'core-order-uuid-abc123']);
+        $order['payments'] = [];
+        unset($order);
+
+        return $payload;
+    }
+
+    it('accepts a refund of exactly zero', function () {
+        $result = validate(zeroClawbackRefund());
+
+        expect(hasViolation($result, 'refund_amounts_positive'))->toBeFalse()
+            ->and(hasViolation($result, 'multi_buy_clawback_not_negative'))->toBeFalse();
+    });
+
+    it('still refuses a refund that comes to less than zero', function () {
+        expect(hasViolation(validate(zeroClawbackRefund('-12.0000')), 'refund_amounts_positive'))->toBeTrue();
+    });
+});
