@@ -27,6 +27,12 @@ final class PayloadValidator
     private const array VALID_CUSTOMER_TYPES = ['anonymous', 'registered', 'new'];
     private const array VALID_FULFILMENT_TYPES = ['collection', 'delivery'];
     private const array VALID_PAYMENT_METHODS = ['cash', 'card', 'account', 'online', 'gift_card'];
+
+    /** A payment's `gateway`: a lower-case provider key. */
+    private const string GATEWAY_PATTERN = '/^[a-z0-9_]{1,32}$/';
+
+    /** The longest `gateway_reference` accepted. */
+    private const int GATEWAY_REFERENCE_MAX = 255;
     private const array VALID_SOURCE_TYPES = ['core', 'cassa', 'website', 'app'];
 
     private const string UUID_V4_PATTERN = '/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i';
@@ -810,6 +816,8 @@ final class PayloadValidator
                 $paymentSum = DecimalMath::add($paymentSum, (string) $amount, $scale);
             }
 
+            $this->validatePaymentGateway($payment, $payPrefix, $result);
+
             $date = $payment['date'] ?? null;
             if (!is_string($date) || !preg_match(self::ISO8601_UTC_PATTERN, $date)) {
                 $result->addViolation(new ValidationViolation(
@@ -829,6 +837,50 @@ final class PayloadValidator
                 'The sum of all payment amounts must equal totals.grand_total within tolerance.',
                 $grandTotal,
                 DecimalMath::format($paymentSum, SchemaVersion::monetaryScale()),
+            ));
+        }
+    }
+
+    /**
+     * Optional `gateway` and `gateway_reference`: when present and not null, a lower-case
+     * provider key and the provider's id, which only means something with its provider.
+     *
+     * @param array<string, mixed> $payment
+     */
+    private function validatePaymentGateway(array $payment, string $payPrefix, ValidationResult $result): void
+    {
+        $gateway = $payment['gateway'] ?? null;
+        $reference = $payment['gateway_reference'] ?? null;
+
+        if ($gateway !== null && (!is_string($gateway) || !preg_match(self::GATEWAY_PATTERN, $gateway))) {
+            $result->addViolation(new ValidationViolation(
+                "{$payPrefix}.gateway",
+                'invalid_gateway',
+                "{$payPrefix}.gateway must be 1 to 32 lower-case letters, digits or underscores.",
+                null,
+                $gateway,
+            ));
+        }
+
+        if ($reference === null) {
+            return;
+        }
+
+        if (!is_string($reference) || trim($reference) === '' || mb_strlen($reference) > self::GATEWAY_REFERENCE_MAX) {
+            $result->addViolation(new ValidationViolation(
+                "{$payPrefix}.gateway_reference",
+                'invalid_gateway_reference',
+                "{$payPrefix}.gateway_reference must be a non-empty string of at most " . self::GATEWAY_REFERENCE_MAX . ' characters.',
+                null,
+                $reference,
+            ));
+        }
+
+        if ($gateway === null) {
+            $result->addViolation(new ValidationViolation(
+                "{$payPrefix}.gateway",
+                'gateway_reference_requires_gateway',
+                "{$payPrefix}.gateway_reference needs {$payPrefix}.gateway to say whose id it is.",
             ));
         }
     }

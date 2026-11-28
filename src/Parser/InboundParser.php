@@ -239,6 +239,8 @@ final class InboundParser
             amount: $data['amount'],
             reference: $data['reference'] ?? null,
             date: $data['date'],
+            gateway: $data['gateway'] ?? null,
+            gatewayReference: $data['gateway_reference'] ?? null,
         );
     }
 

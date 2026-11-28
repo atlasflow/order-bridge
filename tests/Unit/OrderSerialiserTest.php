@@ -361,4 +361,31 @@ describe('multi-buy line marker', function () {
         $envelope = (new InboundParser())->parse(json_encode($payload, JSON_THROW_ON_ERROR));
         expect($envelope->orders[0]->items[0]->multiBuy)->toBeNull();
     });
+
+});
+
+describe('payment gateway link', function () {
+    it('emits a payment\'s gateway and gateway_reference and survives serialise → parse → validate', function () {
+        $order = new StubOrder(
+            items: [new StubLineItem(qty: 1, unitPrice: '25.0000', discount: '0.000000', vatRate: '0.00')],
+            payments: [new \Atlasflow\OrderBridge\Tests\Fixtures\StubGatewayPayment(amount: '25.0000')],
+        );
+
+        $payload = makeSerialiser()->serialise([$order], 'realtime', '1');
+        expect($payload['orders'][0]['payments'][0])->toMatchArray(['reference' => 'CS261128101500ABCDEFGH', 'gateway' => 'dojo', 'gateway_reference' => 'pi_sandbox_123'])
+            ->and((new \Atlasflow\OrderBridge\Validator\PayloadValidator())->validate($payload)->isValid())->toBeTrue();
+
+        $payment = (new InboundParser())->parse(json_encode($payload, JSON_THROW_ON_ERROR))->orders[0]->payments[0];
+        expect($payment->gateway)->toBe('dojo')
+            ->and($payment->gatewayReference)->toBe('pi_sandbox_123');
+    });
+
+    it('serialises gateway fields as null for a payment without them and parses back to null', function () {
+        $payload = makeSerialiser()->serialise([plainOrder()], 'realtime', '1');
+        expect($payload['orders'][0]['payments'][0])->toMatchArray(['gateway' => null, 'gateway_reference' => null]);
+
+        $payment = (new InboundParser())->parse(json_encode($payload, JSON_THROW_ON_ERROR))->orders[0]->payments[0];
+        expect($payment->gateway)->toBeNull()
+            ->and($payment->gatewayReference)->toBeNull();
+    });
 });

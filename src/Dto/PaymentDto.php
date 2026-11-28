@@ -13,6 +13,10 @@ final readonly class PaymentDto
         public string $amount,
         public ?string $reference,
         public string $date,
+        /** The provider that took the payment, lower-case; null when none. */
+        public ?string $gateway = null,
+        /** The provider's own id for the payment; null when none. */
+        public ?string $gatewayReference = null,
     ) {
     }
 }

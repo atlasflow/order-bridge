@@ -7,6 +7,7 @@ namespace Atlasflow\OrderBridge\Serialiser;
 use Atlasflow\OrderBridge\Contracts\AncillaryInterface;
 use Atlasflow\OrderBridge\Contracts\CustomerInterface;
 use Atlasflow\OrderBridge\Contracts\FulfilmentInterface;
+use Atlasflow\OrderBridge\Contracts\GatewayPaymentInterface;
 use Atlasflow\OrderBridge\Contracts\LineItemInterface;
 use Atlasflow\OrderBridge\Contracts\MultiBuyLineInterface;
 use Atlasflow\OrderBridge\Contracts\OrderInterface;
@@ -363,6 +364,8 @@ final class OrderSerialiser
             'amount' => $payment->getAmount(),
             'reference' => $payment->getReference(),
             'date' => $payment->getDate(),
+            'gateway' => $payment instanceof GatewayPaymentInterface ? $payment->getGateway() : null,
+            'gateway_reference' => $payment instanceof GatewayPaymentInterface ? $payment->getGatewayReference() : null,
         ];
     }
 }

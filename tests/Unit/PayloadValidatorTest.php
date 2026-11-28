@@ -412,3 +412,36 @@ describe('a refund that claws back multi-buy free units', function () {
         expect(hasViolation(validate(zeroClawbackRefund('-12.0000')), 'refund_amounts_positive'))->toBeTrue();
     });
 });
+
+// ---------------------------------------------------------------------------
+// Payment gateway link (2.2.0)
+// ---------------------------------------------------------------------------
+
+describe('payment gateway link', function () {
+    it('accepts a payment without gateway keys, with nulls, and with both set', function () {
+        foreach ([[], ['gateway' => null, 'gateway_reference' => null], ['gateway' => 'adyen_cloud', 'gateway_reference' => 'BV0q001643892070000.VK9DRSLLRCQ2WN82']] as $fields) {
+            $payload = validPayload();
+            $payload['orders'][0]['payments'][0] = [...$payload['orders'][0]['payments'][0], ...$fields];
+            expect(validate($payload)->isValid())->toBeTrue();
+        }
+    });
+
+    it('rejects a malformed gateway', function (mixed $gateway) {
+        $payload = validPayload();
+        $payload['orders'][0]['payments'][0]['gateway'] = $gateway;
+        expect(hasViolation(validate($payload), 'invalid_gateway'))->toBeTrue();
+    })->with([['Dojo'], ['adyen cloud'], [''], [12], [str_repeat('a', 33)]]);
+
+    it('rejects an empty or over-long gateway_reference', function (mixed $reference) {
+        $payload = validPayload();
+        $payload['orders'][0]['payments'][0]['gateway'] = 'dojo';
+        $payload['orders'][0]['payments'][0]['gateway_reference'] = $reference;
+        expect(hasViolation(validate($payload), 'invalid_gateway_reference'))->toBeTrue();
+    })->with([[''], ['   '], [42], [str_repeat('x', 256)]]);
+
+    it('rejects a gateway_reference that does not say whose it is', function () {
+        $payload = validPayload();
+        $payload['orders'][0]['payments'][0]['gateway_reference'] = 'pi_sandbox_123';
+        expect(hasViolation(validate($payload), 'gateway_reference_requires_gateway'))->toBeTrue();
+    });
+});

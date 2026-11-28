@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.2.0]
+
+### Added
+
+- Optional payment-level gateway link. `GatewayPaymentInterface` (`getGateway()`, `getGatewayReference()`), an opt-in interface beside `PaymentInterface` so existing implementers keep working, and `PaymentDto::$gateway` / `$gatewayReference` (appended, default null).
+- Wire keys `orders[].payments[].gateway` (the provider that took the payment, e.g. `"dojo"`) and `orders[].payments[].gateway_reference` (that provider's own id for it), or null. `reference` stays the source system's reference; the gateway reference lets a refund taken on any system go back against the original payment.
+- `PayloadValidator` checks present values: `gateway` matches `^[a-z0-9_]{1,32}$` (`invalid_gateway`), `gateway_reference` is a non-empty string of at most 255 characters (`invalid_gateway_reference`) and needs a `gateway` (`gateway_reference_requires_gateway`).
+
+### Notes
+
+- Backward-compatible on the wire, as 2.1.0 was: `SCHEMA_VERSION` stays `1.4.3`.
+
 ## [2.1.2]
 
 ### Changed
