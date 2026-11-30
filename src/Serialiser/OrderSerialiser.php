@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Atlasflow\OrderBridge\Serialiser;
 
 use Atlasflow\OrderBridge\Contracts\AncillaryInterface;
+use Atlasflow\OrderBridge\Contracts\AppliedDiscountsLineInterface;
 use Atlasflow\OrderBridge\Contracts\CustomerInterface;
 use Atlasflow\OrderBridge\Contracts\FulfilmentInterface;
 use Atlasflow\OrderBridge\Contracts\GatewayPaymentInterface;
@@ -193,6 +194,7 @@ final class OrderSerialiser
             'line_ex_vat' => $lineExVat,
             'line_vat' => $lineVat,
             'multi_buy' => $this->serialiseMultiBuy($item instanceof MultiBuyLineInterface ? $item->getMultiBuy() : null),
+            'applied_discounts' => $this->serialiseAppliedDiscounts($item instanceof AppliedDiscountsLineInterface ? $item->getAppliedDiscounts() : null),
         ];
     }
 
@@ -209,6 +211,15 @@ final class OrderSerialiser
             'role' => $multiBuy->role,
             'unit_value' => $multiBuy->unitValue,
         ];
+    }
+
+    /**
+     * @param list<string>|null $appliedDiscounts
+     * @return list<string>|null
+     */
+    private function serialiseAppliedDiscounts(?array $appliedDiscounts): ?array
+    {
+        return $appliedDiscounts === null ? null : array_values(array_map('strval', $appliedDiscounts));
     }
 
     // -------------------------------------------------------------------------

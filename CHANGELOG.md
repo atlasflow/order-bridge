@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.3.0]
+
+### Added
+
+- Optional line-level price-calculator tags. `AppliedDiscountsLineInterface::getAppliedDiscounts()`, an opt-in interface beside `LineItemInterface` (a PHP interface cannot carry a default method, so existing implementers keep working, as with `MultiBuyLineInterface`), and `LineItemDto::$appliedDiscounts` (appended, default null).
+- Wire key `orders[].items[].applied_discounts` = `["price_list", "volume_discount"]`, or null: Atlas Core's `PriceOrigin` vocabulary as strings. A line carrying it states that `unit_price` is the catalogue price and `discount` the calculator's discount from it, so Core can write the line as its own order lines write a calculator-priced line.
+- `PayloadValidator` checks a present value: a list (`invalid_applied_discounts`) of tags matching `^[a-z0-9_]{1,32}$` (`invalid_applied_discount`), none named twice (`duplicate_applied_discount`).
+- `SchemaVersion::ACCEPTED_SCHEMA_VERSIONS` and `SchemaVersion::accepts()`.
+
+### Changed
+
+- `SCHEMA_VERSION` is `1.5.0`. The validator still accepts `1.4.3`, whose payloads have no `applied_discounts` and parse to null; anything else is `schema_version_mismatch` as before.
+
 ## [2.2.0]
 
 ### Added

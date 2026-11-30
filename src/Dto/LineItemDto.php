@@ -28,6 +28,13 @@ final readonly class LineItemDto
         public string $lineVat,
         /** The multi-buy offer group this line belongs to, or null. */
         public ?MultiBuyDto $multiBuy = null,
+        /**
+         * The price calculator's tags (Atlas Core `PriceOrigin` values), or null when the
+         * line's price did not come from the calculator.
+         *
+         * @var list<string>|null
+         */
+        public ?array $appliedDiscounts = null,
     ) {
     }
 }

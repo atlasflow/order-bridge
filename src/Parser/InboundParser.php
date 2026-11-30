@@ -160,6 +160,9 @@ final class InboundParser
             lineExVat: $data['line_ex_vat'],
             lineVat: $data['line_vat'],
             multiBuy: $this->mapMultiBuy($data['multi_buy'] ?? null),
+            appliedDiscounts: is_array($data['applied_discounts'] ?? null)
+                ? array_values(array_map('strval', $data['applied_discounts']))
+                : null,
         );
     }
 

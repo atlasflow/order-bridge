@@ -131,6 +131,22 @@ describe('InboundParser — valid payload', function () {
 // Invalid JSON
 // ---------------------------------------------------------------------------
 
+describe('InboundParser — applied_discounts', function () {
+    it('reads a line without the key as null', function () {
+        $payload = ExamplePayload::valid();
+        unset($payload['orders'][0]['items'][0]['applied_discounts']);
+
+        expect(parsePayload($payload)->orders[0]->items[0]->appliedDiscounts)->toBeNull();
+    });
+
+    it('reads the tags a line carries', function () {
+        $payload = ExamplePayload::valid();
+        $payload['orders'][0]['items'][0]['applied_discounts'] = ['sale_offer'];
+
+        expect(parsePayload($payload)->orders[0]->items[0]->appliedDiscounts)->toBe(['sale_offer']);
+    });
+});
+
 describe('InboundParser — malformed JSON', function () {
     it('throws ParseException for invalid JSON string', function () {
         expect(fn () => parsePayload('{not json}'))

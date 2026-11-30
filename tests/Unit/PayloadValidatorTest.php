@@ -46,6 +46,15 @@ describe('§5.1 envelope validation', function () {
         expect(hasViolation(validate($payload), 'schema_version_mismatch'))->toBeTrue();
     });
 
+    it('accepts a 1.4.3 payload, which has no applied_discounts key', function () {
+        $payload = validPayload();
+        $payload['schema_version'] = '1.4.3';
+        foreach ($payload['orders'][0]['items'] as $i => $item) {
+            unset($payload['orders'][0]['items'][$i]['applied_discounts']);
+        }
+        expect(validate($payload)->isValid())->toBeTrue();
+    });
+
     it('rejects missing schema_version', function () {
         $payload = validPayload();
         unset($payload['schema_version']);
@@ -443,5 +452,33 @@ describe('payment gateway link', function () {
         $payload = validPayload();
         $payload['orders'][0]['payments'][0]['gateway_reference'] = 'pi_sandbox_123';
         expect(hasViolation(validate($payload), 'gateway_reference_requires_gateway'))->toBeTrue();
+    });
+});
+
+describe('applied_discounts validation', function () {
+    /** @return array<string, mixed> */
+    function payloadWithAppliedDiscounts(mixed $tags): array
+    {
+        $payload = validPayload();
+        $payload['orders'][0]['items'][0]['applied_discounts'] = $tags;
+
+        return $payload;
+    }
+
+    it('accepts null, an empty list and a list of tags', function () {
+        expect(validate(payloadWithAppliedDiscounts(null))->isValid())->toBeTrue()
+            ->and(validate(payloadWithAppliedDiscounts([]))->isValid())->toBeTrue()
+            ->and(validate(payloadWithAppliedDiscounts(['price_list', 'volume_discount']))->isValid())->toBeTrue();
+    });
+
+    it('refuses a value that is not a list of tags', function () {
+        expect(hasViolation(validate(payloadWithAppliedDiscounts('price_list')), 'invalid_applied_discounts'))->toBeTrue()
+            ->and(hasViolation(validate(payloadWithAppliedDiscounts(['a' => 'price_list'])), 'invalid_applied_discounts'))->toBeTrue()
+            ->and(hasViolation(validate(payloadWithAppliedDiscounts(['Price List'])), 'invalid_applied_discount'))->toBeTrue()
+            ->and(hasViolation(validate(payloadWithAppliedDiscounts([7])), 'invalid_applied_discount'))->toBeTrue();
+    });
+
+    it('refuses a tag named twice', function () {
+        expect(hasViolation(validate(payloadWithAppliedDiscounts(['price_list', 'price_list'])), 'duplicate_applied_discount'))->toBeTrue();
     });
 });

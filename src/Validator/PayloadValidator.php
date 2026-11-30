@@ -33,6 +33,9 @@ final class PayloadValidator
 
     /** The longest `gateway_reference` accepted. */
     private const int GATEWAY_REFERENCE_MAX = 255;
+
+    /** One `applied_discounts` tag: a lower-case word, as Atlas Core's `PriceOrigin` values are. */
+    private const string APPLIED_DISCOUNT_PATTERN = '/^[a-z0-9_]{1,32}$/';
     private const array VALID_SOURCE_TYPES = ['core', 'cassa', 'website', 'app'];
 
     private const string UUID_V4_PATTERN = '/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i';
@@ -75,13 +78,13 @@ final class PayloadValidator
     /** @param array<string, mixed> $payload */
     private function validateEnvelope(array $payload, ValidationResult $result): void
     {
-        // schema_version must be "1.3.4"
+        // schema_version must be one this package reads: the current one or an older compatible one
         $schemaVersion = $payload['schema_version'] ?? null;
-        if ($schemaVersion !== SchemaVersion::SCHEMA_VERSION) {
+        if (!SchemaVersion::accepts($schemaVersion)) {
             $result->addViolation(new ValidationViolation(
                 'schema_version',
                 'schema_version_mismatch',
-                'schema_version must be "' . SchemaVersion::SCHEMA_VERSION . '".',
+                'schema_version must be one of: "' . implode('", "', SchemaVersion::ACCEPTED_SCHEMA_VERSIONS) . '".',
                 SchemaVersion::SCHEMA_VERSION,
                 $schemaVersion,
             ));
@@ -350,6 +353,10 @@ final class PayloadValidator
             if (is_array($item) && array_key_exists('multi_buy', $item) && $item['multi_buy'] !== null) {
                 $this->validateMultiBuy($item, (string) $status, "{$prefix}.items.{$i}", $result);
             }
+
+            if (is_array($item) && array_key_exists('applied_discounts', $item) && $item['applied_discounts'] !== null) {
+                $this->validateAppliedDiscounts($item['applied_discounts'], "{$prefix}.items.{$i}.applied_discounts", $result);
+            }
         }
 
         // Validate payments and sum
@@ -397,6 +404,29 @@ final class PayloadValidator
                 null,
                 $percentage,
             ));
+        }
+    }
+
+    /**
+     * The price calculator's tags on a line: a list of distinct lower-case words. Null or absent
+     * means the line's price did not come from the calculator.
+     */
+    private function validateAppliedDiscounts(mixed $tags, string $path, ValidationResult $result): void
+    {
+        if (!is_array($tags) || !array_is_list($tags)) {
+            $result->addViolation(new ValidationViolation($path, 'invalid_applied_discounts', "{$path} must be a list of strings, or null.", null, $tags));
+
+            return;
+        }
+
+        foreach ($tags as $t => $tag) {
+            if (!is_string($tag) || preg_match(self::APPLIED_DISCOUNT_PATTERN, $tag) !== 1) {
+                $result->addViolation(new ValidationViolation("{$path}.{$t}", 'invalid_applied_discount', "{$path}.{$t} must match " . self::APPLIED_DISCOUNT_PATTERN . '.', null, $tag));
+            }
+        }
+
+        if (count($tags) !== count(array_unique(array_filter($tags, 'is_string')))) {
+            $result->addViolation(new ValidationViolation($path, 'duplicate_applied_discount', "{$path} names a tag twice.", null, $tags));
         }
     }
 

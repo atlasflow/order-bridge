@@ -389,3 +389,30 @@ describe('payment gateway link', function () {
             ->and($payment->gatewayReference)->toBeNull();
     });
 });
+
+describe('applied discounts line tags', function () {
+    it('emits the calculator tags and survives serialise → parse → validate', function () {
+        $order = new StubOrder(
+            items: [
+                new \Atlasflow\OrderBridge\Tests\Fixtures\StubAppliedDiscountsLineItem(new StubLineItem(qty: 2, unitPrice: '10.0000', discount: '15.000000', vatRate: '0.00'), ['price_list', 'volume_discount']),
+            ],
+            payments: [new StubPayment(amount: '17.0000')],
+        );
+
+        $payload = makeSerialiser()->serialise([$order], 'realtime', '1');
+        expect($payload['orders'][0]['items'][0]['applied_discounts'])->toBe(['price_list', 'volume_discount'])
+            ->and((new \Atlasflow\OrderBridge\Validator\PayloadValidator())->validate($payload)->isValid())->toBeTrue();
+
+        $envelope = (new InboundParser())->parse(json_encode($payload, JSON_THROW_ON_ERROR));
+        expect($envelope->orders[0]->items[0]->appliedDiscounts)->toBe(['price_list', 'volume_discount']);
+    });
+
+    it('serialises applied_discounts as null for a line without the interface and parses back to null', function () {
+        $payload = makeSerialiser()->serialise([plainOrder()], 'realtime', '1');
+        expect($payload['orders'][0]['items'][0])->toHaveKey('applied_discounts')
+            ->and($payload['orders'][0]['items'][0]['applied_discounts'])->toBeNull();
+
+        $envelope = (new InboundParser())->parse(json_encode($payload, JSON_THROW_ON_ERROR));
+        expect($envelope->orders[0]->items[0]->appliedDiscounts)->toBeNull();
+    });
+});

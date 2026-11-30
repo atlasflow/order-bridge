@@ -24,7 +24,15 @@ final class SchemaVersion
     // -------------------------------------------------------------------------
 
     /** Current schema version as declared in the spec title and §2.1. */
-    public const string SCHEMA_VERSION = '1.4.3';
+    public const string SCHEMA_VERSION = '1.5.0';
+
+    /**
+     * Versions an inbound payload may declare: the current one and the older ones it only added
+     * optional keys to. A 1.4.3 payload has no `applied_discounts` and reads as null.
+     *
+     * @var list<string>
+     */
+    public const array ACCEPTED_SCHEMA_VERSIONS = ['1.4.3', self::SCHEMA_VERSION];
 
     /** Arithmetic tolerance used in §5.3 validation rules. */
     public const string TOLERANCE = '0.0001';
@@ -98,6 +106,12 @@ final class SchemaVersion
     // -------------------------------------------------------------------------
     // Accessors
     // -------------------------------------------------------------------------
+
+    /** Whether a payload declaring this schema version can be read. */
+    public static function accepts(mixed $schemaVersion): bool
+    {
+        return in_array($schemaVersion, self::ACCEPTED_SCHEMA_VERSIONS, true);
+    }
 
     public static function tolerance(): string
     {
