@@ -12,8 +12,10 @@ namespace Atlasflow\OrderBridge\Contracts;
  * carry a default method, so this follows {@see MultiBuyLineInterface}.
  *
  * The tags are Atlas Core's `PriceOrigin` vocabulary as strings (`price_list`, `sale_offer`,
- * `volume_discount`, `agent_commission`, `cost_floor`). A line carrying them states that its
- * `unit_price` is the catalogue price and its `discount` the calculator's discount from it.
+ * `volume_discount`, `agent_commission`, `cost_floor`), plus `discount_voucher` when the order's
+ * voucher was taken on top. A line carrying them states that its `unit_price` is the catalogue
+ * price and its `discount` the calculator's discount from it, compounded with the voucher's:
+ * 100 − (100 − calculator)(100 − voucher) / 100. A voucher-only line is `["discount_voucher"]`.
  */
 interface AppliedDiscountsLineInterface
 {

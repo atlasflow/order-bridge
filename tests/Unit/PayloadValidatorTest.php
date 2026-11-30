@@ -465,10 +465,12 @@ describe('applied_discounts validation', function () {
         return $payload;
     }
 
-    it('accepts null, an empty list and a list of tags', function () {
+    it('accepts null, an empty list, a list of tags and a voucher tag', function () {
         expect(validate(payloadWithAppliedDiscounts(null))->isValid())->toBeTrue()
             ->and(validate(payloadWithAppliedDiscounts([]))->isValid())->toBeTrue()
-            ->and(validate(payloadWithAppliedDiscounts(['price_list', 'volume_discount']))->isValid())->toBeTrue();
+            ->and(validate(payloadWithAppliedDiscounts(['price_list', 'volume_discount']))->isValid())->toBeTrue()
+            ->and(validate(payloadWithAppliedDiscounts(['price_list', 'discount_voucher']))->isValid())->toBeTrue()
+            ->and(validate(payloadWithAppliedDiscounts(['discount_voucher']))->isValid())->toBeTrue();
     });
 
     it('refuses a value that is not a list of tags', function () {
